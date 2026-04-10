@@ -1,0 +1,65 @@
+# docker-compose.yml — Run everything with one command: docker-compose up
+#
+# Services:
+#   api       → FastAPI on :8000  (auto-restarts, watches code changes)
+#   dashboard → Streamlit on :8501
+#   mlflow    → MLflow UI on :5000
+#
+# Shared volume: ./data persists the SQLite DB between container restarts
+
+version: "3.9"
+
+services:
+
+  api:
+    build:
+      context: .
+      target: runtime
+    container_name: job_analyzer_api
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data          # persist DB
+      - ./mlruns:/app/mlruns      # persist MLflow runs
+      - ./src:/app/src            # live code reload
+      - ./api:/app/api
+    environment:
+      - DATABASE_URL=sqlite:////app/data/jobs.db
+      - MLFLOW_TRACKING_URI=/app/mlruns
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      target: runtime
+    container_name: job_analyzer_dashboard
+    command: streamlit run app/dashboard.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./app:/app/app
+      - ./src:/app/src
+    environment:
+      - API_BASE=http://api:8000  # use Docker service name, not localhost
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mlflow:
+    image: python:3.11-slim
+    container_name: job_analyzer_mlflow
+    command: >
+      sh -c "pip install mlflow -q &&
+             mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri /mlruns"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/mlruns
+    restart: unless-stopped

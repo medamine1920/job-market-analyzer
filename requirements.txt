@@ -1,0 +1,42 @@
+# ── Web Scraping ──────────────────────────────────
+requests==2.31.0
+beautifulsoup4==4.12.3
+httpx==0.26.0
+fake-useragent==1.4.0
+
+# ── NLP & Skill Extraction ────────────────────────
+spacy==3.7.2
+sentence-transformers==2.3.1
+transformers==4.37.0
+torch==2.1.2
+
+# ── Data & Analysis ───────────────────────────────
+pandas==2.1.4
+numpy==1.26.3
+scikit-learn==1.4.0
+
+# ── Database ──────────────────────────────────────
+sqlalchemy==2.0.25
+alembic==1.13.1
+
+# ── API ───────────────────────────────────────────
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# ── Dashboard ─────────────────────────────────────
+streamlit==1.30.0
+plotly==5.18.0
+
+# ── Scheduling & Automation ───────────────────────
+apscheduler==3.10.4
+
+# ── Tracking & Monitoring ─────────────────────────
+mlflow==2.10.0
+
+# ── Utilities ─────────────────────────────────────
+python-dotenv==1.0.0
+loguru==0.7.2
+tqdm==4.66.1
+tenacity==8.2.3

@@ -1,0 +1,50 @@
+# .github/workflows/daily_scrape.yml
+# Auto-runs the pipeline every 24h on GitHub Actions — free compute.
+# WHY: Shows you understand CI/CD and automation. The dashboard stays fresh
+# without you having to manually run scripts.
+
+name: Daily Job Scrape
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # every day at 6am UTC
+  workflow_dispatch:        # also allows manual trigger from GitHub UI
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download spaCy model
+        run: python -m spacy download en_core_web_sm
+
+      - name: Run pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python -c "
+          from src.database import create_tables
+          from src.pipeline import JobPipeline
+          create_tables()
+          pipeline = JobPipeline(use_mock=False)
+          results = pipeline.run_all()
+          print('Pipeline results:', results)
+          "
+
+      - name: Upload database artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: jobs-database
+          path: data/jobs.db
+          retention-days: 7
